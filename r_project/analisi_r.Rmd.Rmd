@@ -1,0 +1,798 @@
+---
+title: "reportINTGEN"
+author: "Virginia Bettarini, Zakaria Ech Chennouf, Laura Nuzzaci"
+date: "2026-07-03"
+output:
+  html_document: default
+  pdf_document: default
+subtitle: Analisi Descrittiva, Inferenziale e Modelli Relazionali sull'integrazione
+  delle seconde generazioni di immigrati
+---
+
+```{r setup, include=TRUE}
+knitr::opts_chunk$set(echo = TRUE,
+                     warning = FALSE,
+                      message = FALSE )
+```
+
+##
+scrivo FALSE per evitare che appaiano i messaggi di avvertimento automatici
+
+```{r librerie_e_dati, include=TRUE}
+
+library("tidyverse")
+library("haven")
+library("ggplot2")
+library("tidyr")
+library("knitr")
+
+dati <- read.csv2("intersetfunzionante.csv", stringsAsFactors = FALSE, na.strings = ".")
+```
+
+##
+Caricamento del dataset, abbiamo utilizzato un interset generato precedentemente
+su SAS, dove abbiamo già eseguito una pulizia, esplorazione e selezione dei dati.
+
+
+
+##etichettatura variabili
+
+```{r}
+
+ #Genere: 1 = Maschio, 2 = Femmina
+dati$sesso <- factor(dati$sesso,
+                    levels = c(1, 2),
+                  labels = c("Maschio", "Femmina"))
+table(dati$sesso, useNA = "always")
+
+
+# Cittadinanza: 1 = Italiano, 2 = Straniero
+dati$cittad <- factor(dati$cittad,
+                      levels = c(1, 2),
+                      labels = c("Italiano", "Straniero"))
+
+
+# Condizione economica familiare: scala da 1 (Per niente buona)
+# a 4 (Molto buona)
+dati$a11 <- factor(dati$a11,
+                   levels = c(1, 2, 3, 4),
+                   labels = c("Per niente buona",
+                              "Non molto buona",
+                              "Sufficientemente buona",
+                              "Molto buona"),
+                   ordered = TRUE)
+# NB: qui usiamo ordered = TRUE perché questa variabile ha un ordine logico
+# (da condizione peggiore a migliore), a differenza
+# di sesso o cittadinanza che sono solo categorie senza ordine
+
+
+#classi d'età: 1= 11-13 anni, 2= 14-19 anni
+dati$cleta <- factor (dati$cleta, 
+                       levels = c( 1, 2),
+                       labels = c("11-13 anni", 
+                                  "14-19 anni"))
+
+
+#titolo di studio del padre
+dati$a8 <- factor (dati$a8,
+                   levels= c(1, 2, 3, 4, 5, 6),
+                   labels = c("nessuno",
+                              "elementare",
+                              "media",
+                              "diploma",
+                              "laurea o dottorato",
+                              "non so"))
+
+
+#titolo di studio della madre
+dati$a10 <- factor (dati$a10, 
+                    levels = c(1, 2, 3, 4, 5, 6),
+                    labels = c("nessuno",
+                               "elementare",
+                               "media",
+                               "diploma",
+                               "laurea o dottorato",
+                               "non so"))
+
+
+#condizione economica familiare rispetto ai compagni: scala da 1(più agiata), a 
+#4 (non so)
+dati$a12 <- factor (dati$a12, 
+                    levels = c(1, 2, 3, 4),
+                    labels = c("Più agiata",
+                               "ugualmente agiata",
+                               "meno agiata",
+                               "non so"))
+
+
+#istruzione: 1=va a scuola, 2= no
+dati$b1 <- factor (dati$b1, 
+                    levels = c(1, 2),
+                    labels = c("si",
+                               "no"))
+
+
+#cittadinanza: 1=italiana, 2=straniera
+dati$c3 <- factor (dati$c3, 
+                    levels = c(1, 2),
+                    labels = c("Italiana",
+                               "straniera"))
+
+
+#amicizie: 1= ha un amico confidente, 2= ha più amici confidenti, 3= non ne ha
+dati$d14 <- factor (dati$d14, 
+                    levels = c(1, 2, 3),
+                    labels = c("uno",
+                               "più di uno",
+                               "no" ))
+
+
+#sport: 1= pratico sport, 2= no
+dati$e6 <- factor (dati$e6,
+                   levels= c(1, 2),
+                   labels = c("si",
+                              "no"
+                              ))
+
+
+#generazione migratoria: più valori che dividono per età di arrivo in Italia, 
+#da 0 (nato in italia) a 3(arrivato dopo gli 11 anni)
+dati$gen <- factor (dati$gen, 
+                    levels= c(0, 1, 2, 3),
+                    labels = c("nato in Italia",
+                               "arrivato a meno di 6 anni ",
+                               "arrivato fra i 6 e i 10 anni",
+                               "arrivato dopo gli 11 anni"))
+
+
+#bocciatura: scala da 1(mai bocciato), a 3(più volte bocciato)
+dati$b9 <- factor (dati$b9, 
+                   levels= c(1, 2, 3),
+                   labels = c("no mai",
+                              "una volta",
+                              "più volte "))
+
+
+#opinione sulla cittadinanza: dovrebbe esser data alla nascita per chi ha
+#genitori stranieri? 
+dati$c14 <- factor (dati$c14,
+                    levels= c(1, 2, 3, 4, 5),
+                    labels = c("si, dovrebbe acquisirla alla nascita",
+                               "si, dovrebbe acquisirla dopo un periodo di residenza",
+                               "si, se frequenta la scuola in Italia",
+                               "si, quando compie 18 anni",
+                               "no, deve seguire le regole che valgono per gli altri stranieri"))
+
+
+#vorresti diventare italiano? 1= si, 2=no, 3= non so                          
+dati$c15 <- factor (dati$c15, 
+                    levels= c(1, 2, 3),
+                    labels = c("si",
+                               "no",
+                               "non so"))
+
+
+#amici: 1= soprattutto italiani, 2= soprattutto stranieri, 3= un po' e un po'
+dati$d2 <- factor (dati$d2,
+                   levels= c(1, 2, 3),
+                   labels = c("soprattutto italiani",
+                              "soprattutto stranieri",
+                              "sia italiani che stranieri"))
+
+
+#amore: ti sei mai innamorato? 1=si, 2=no, 3= non rispondo
+dati$d10 <- factor (dati$d10,
+                    levels= c(1, 2, 3),
+                    labels = c("si",
+                               "no",
+                               "non rispondo"))
+
+
+#partner: 1= ce l'ho, 2= no e non lo voglio, 3= no e lo vorrei
+dati$d11 <- factor (dati$d11,
+                    levels= c(1, 2, 3),
+                    labels = c("si",
+                               "no e non lo vorrei avere",
+                               "no e lo vorrei"))
+
+
+#matrimonio: 1=voglio sposarmi, 2= non voglio sposarmi, 3=non so
+dati$f5 <-factor (dati$f5,
+                  levels= c(1, 2, 3),
+                  labels = c("si",
+                             "no",
+                             "non ci ho mai pensato/ non so"))
+
+
+#Bullismo: più domande inerenti al bullismo subito
+#qui creiamo delle copie delle colonne che trasformiamo in fattori piuttosto che 
+#sovrascrivere come per le altre, perchè dopo ci serviranno per svolgere dei test
+#che r svolge esclusivamente in formato numerico
+
+#bullismo online: scala da 1(non l'ho mai subito), a 5(lo subisco ogni giorno)
+dati$bullonline_f <- factor ( dati$d18, 
+                     levels= c(1, 2, 3, 4, 5),
+                     labels = c("no mai",
+                                "qualche volta",
+                                "più volte al mese",
+                                "più volte a settimana",
+                                "tutti i giorni"))
+
+
+#bullismo offline: scala da 1(non l'ho mai subito), a 5(lo subisco ogni giorno)
+dati$bulloffline_f <- factor (dati$d19,
+                   levels= c(1, 2, 3, 4, 5),
+                   labels = c("no mai",
+                              "qualche volta",
+                              "più volte al mese",
+                              "più volte a settimana",
+                              "tutti i giorni"))
+
+
+#minacce e aggressioni: scala da 1(non l'ho mai subito), a 5(lo subisco ogni giorno)
+dati$aggressioni_f <- factor (dati$d20, 
+                    levels= c(1, 2, 3, 4, 5),
+                    labels = c("no mai",
+                               "qualche volta",
+                               "più volte al mese",
+                               "più volte a settimana",
+                               "tutti i giorni"))
+
+
+#esclusione: scala da 1(non l'ho mai subito), a 5(lo subisco ogni giorno)
+dati$esclusione_f <- factor (dati$d21, 
+                    levels= c(1, 2, 3, 4, 5),
+                    labels = c("no mai",
+                               "qualche volta",
+                               "più volte al mese",
+                               "più volte a settimana",
+                               "tutti i giorni"))
+
+
+#esclusione online: scala da 1(non l'ho mai subito), a 5(lo subisco ogni giorno)
+dati$esclusioneonline_f <- factor (dati$d22,
+                    levels= c(1, 2, 3, 4, 5),
+                    labels = c("no mai",
+                               "qualche volta",
+                               "più volte al mese",
+                               "più volte a settimana",
+                               "tutti i giorni"))
+
+
+#diamo un nuovo nome alle nostre variabili
+
+dati <- dati %>%
+      rename(titolopadre = a8,
+             titolomadre = a10, 
+              condeco     = a11,
+        condecoparagone = a12,
+         scuola= b1,
+         cittita=c3,
+         confidenti=d14,
+         soddisfamici= d15,
+         soddisfamiglia= d16,
+         soddisfavita= d17,
+         bullonline= d18,
+         bullive= d19,
+         aggressioni=d20,
+         esclusione= d21,
+         esclusioneonline= d22,
+         bocciature= b9,
+         italianita= c7)
+```
+
+##
+NB: d15, d16, d17 le lasciamo NUMERICHE (non le trasformiamo in fattore) perché ci servono per calcolare la MEDIA nella sezione delle statistiche descrittive. Se trasformate in fattore, R non sa più calcolarci la media. Stessa cosa per c7 (italianità, scala 1-7).
+
+```{r descrittiva_soddisfazione, echo=TRUE}
+# Prima di calcolare la media, guardiamo quanti valori mancanti ci sono: se sono 
+# tanti, la media potrebbe essere distorta
+sum(is.na(dati$soddisfavita))
+ 
+media_vita <- mean(dati$soddisfavita, na.rm = TRUE)
+cat("Media soddisfazione per la vita:", round(media_vita, 2), "\n")
+
+
+mediana_vita <- median(dati$soddisfavita, na.rm = TRUE)
+cat("Mediana soddisfazione per la vita:", mediana_vita, "\n")
+
+
+sd_vita <- sd(dati$soddisfavita, na.rm = TRUE)
+cat("Deviazione standard:", round(sd_vita, 2), "\n")
+summary(dati$soddisfavita)
+```
+
+##
+abbiamo scelto di analizzare "soddisfavita", che indica il livello di soddisfazione della vita che fa, su una scala da 1(per niente) a 6 (moltissimo). Essendo una variabile numerica continua, ha senso calcolarne la media, la mediana e la deviazione standard.
+
+Ci aspettiamo una media intorno a 4.5, concentrata sui valori alti della scala (effetto soffitto già osservato nell'analisi SAS: la maggioranza dei ragazzi si dichiara sufficientemente o molto soddisfatta della propria vita).
+
+```{r istogramma_soddisfavita, echo=TRUE}
+ hist(dati$soddisfavita,
+     main   = "Distribuzione della soddisfazione per la vita",
+     xlab   = "Soddisfazione (1=per niente, 6=moltissimo)",
+     ylab   = "Numero di rispondenti",
+     col    = "steelblue",
+     breaks = 6)
+```
+
+##Test statistici di ipotesi: t-test
+
+*Domanda* È possibile stabilire che esista una differenza statisticamente significativa tra il livello medio di soddisfazione per la vita dei maschi e quello delle femmine?
+
+```{r t_test_sesso, echo=TRUE}
+# H0: media_maschi è uguale a media_femmine
+# H1: media_maschi differisce da media_femmine
+
+# prima guardiamo le medie dei due gruppi separatamente
+dati %>%
+  select(soddisfavita, sesso) %>%
+  drop_na() %>%
+  group_by(sesso) %>%
+  summarize(
+    n      = n(),
+    media  = mean(soddisfavita),
+    dev_std = sd(soddisfavita)
+  )
+# t-test 
+t.test(soddisfavita ~ sesso, data = dati)
+```
+
+## 
+p-value molto piccolo (\< 0.05): si rifiuta H0. Con 39.000 osservazioni anche
+differenze piccole risultano significative. Questo non significa che la
+differenza sia grande nella pratica, solo che non è dovuta al caso.
+
+```{r boxplot_ttest_sesso, echo=TRUE}
+dati %>%
+  select(soddisfavita, sesso) %>%
+  drop_na() %>%
+  ggplot(aes(x = sesso, y = soddisfavita, fill = sesso)) +
+  geom_boxplot() +
+  labs(
+    title = "T-test 1: soddisfazione per la vita per genere",
+    x     = "Genere",
+    y     = "Soddisfazione (1 = per niente, 6 = moltissimo)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+##ANOVA
+
+*Domanda 2* È possibile stabilire che l'indice medio di bullismo subito sia diverso tra i ragazzi con condizioni economiche familiari diverse?
+
+*Domanda 3* È possibile stabilire che la soddisfazione per il rapporto in famiglia vari significativamente in base alla condizione economica percepita?
+
+```{r anova_bullismo_prep, echo=TRUE}
+# Domanda 2
+# H0: le medie dell'indice di bullismo sono uguali nei 4 gruppi
+# H1: almeno un gruppo ha una media diversa dalle altre
+
+# prepariamo il dataset per l'ANOVA, creando un indice di bullismo
+class(dati$indice_bullismo)
+str(dati$indice_bullismo)
+dati<- dati %>%
+  mutate (
+    indice_bullismo = bullonline+ bullive + aggressioni+ esclusioneonline + 
+      esclusione )
+
+sum(is.na(dati$indice_bullismo))
+summary (dati$indice_bullismo)
+
+#istogramma del nostro indice: ci si aspetta una netta asimmetria verso sinistra
+hist(dati$indice_bullismo,
+     main = "distribuzione dell'indice di bullismo subito",
+     xlab= "indice di bullismo (5= mai, 25= tutti i giorni in ogni forma)",
+     ylab= "numero di rispondenti",
+     col= "indianred",
+     breaks= 20)
+```
+##
+ la maggioranza dei ragazzi riporta di non subire quasi mai episodi di bullismo,
+ coerentemente con l'attesa.
+Prima di lanciare l'ANOVA, guardiamo media, deviazione standard e numerosita' di
+ogni gruppo: ci aiuta a interpretare il risultato e a individuare gruppi con 
+poche osservazioni (che renderebbero l'ANOVA poco affidabile)
+
+```{r anova_bullismo, echo=TRUE}
+
+# pulizia del dataset
+dati_bullcondeco <- dati %>%
+  select(indice_bullismo, condeco) %>%
+  drop_na() %>%
+  mutate(condeco = as.factor(condeco))
+table(dati_bullcondeco$condeco)
+
+```
+##
+
+test di normalità per gruppo con Kolmogorov-Smirnov: l'ANOVA assume
+distribuzione approssimativamente normale all'interno di ciascun gruppo
+
+```{r normalita_bullismo, echo=TRUE}
+dati_bullcondeco %>%
+  group_by(condeco) %>%
+  summarise(p_ks = ks.test(indice_bullismo, "pnorm",
+                            mean(indice_bullismo),
+                            sd(indice_bullismo))$p.value)
+```
+
+##
+i p-value sono molto piccoli: la distribuzione non è normale. atteso: l'indice è 
+fortemente sbilanciato verso i valori bassi (la maggioranza non subisce quasi 
+mai bullismo).Per questo affianchiamo all'ANOVA il Kruskal-Wallis.
+
+con il test di Bartlett verifichiamo se le varianze nei 4 gruppi sono simili (altra assunzione dell'ANOVA)
+
+```{r bartlett_bullismo, echo=TRUE}
+
+bartlett.test(dati_bullcondeco$indice_bullismo ~ dati_bullcondeco$condeco)
+```
+
+```{r anova_bullismo_, echo=TRUE}
+
+modello_bullcondeco <- lm(indice_bullismo ~ as.factor(condeco), 
+                          data = dati_bullcondeco)
+anova(modello_bullcondeco)
+
+```
+
+##se p-value \< 0.05 almeno due gruppi hanno medie diverse
+
+procediamo con il test di Kruskal-Wallis, alternativa non parametrica all'ANOVA
+
+```{r r kruskal_bullismo, echo=TRUE}
+
+kruskal.test(indice_bullismo ~ as.factor(condeco), data = dati_bullcondeco)
+```
+
+##svogliamo poi un boxplot per visualizzare i risultati del test ANOVA
+
+```{r boxplot_anova_bullismo, echo=TRUE}
+ggplot(data = dati_bullcondeco, aes(x = as.factor(condeco), 
+                                    y = indice_bullismo)) +
+  geom_boxplot(col = "green", fill = "lightblue") +
+  labs(title = "Indice di bullismo subito per condizione economica",
+       x = "Condizione economica familiare",
+       y = "Indice di bullismo subito (5-25)")
+```
+##
+entrambi i test rifiutano H0 con p altamente significativo: l'indice di bullismo
+differisce tra i gruppi di condizione economica diversi. Guardando le medie di 
+gruppo, chi percepisce la propria condizione economica come "Per niente buona" 
+riporta il livello medio di bullismo più alto (8.00), seguito da 
+"Non molto buona" (7.49), poi "Sufficientemente buona" (6.91) e infine "Molto 
+buona" (6.68), che riporta il livello più basso. L'eta quadro (η² = 0.012) 
+indica che la condizione economica spiega solo l'1.2% della variabilità totale
+dell'indice di bullismo: la condizione economica da sola è un predittore debole 
+del bullismo subito. 
+
+
+secondo test ANOVA
+
+```{r anova_famiglia, echo=TRUE}
+# Domanda 3
+# H0: le medie di soddisfamiglia sono uguali nei 4 gruppi di condeco
+# H1: almeno un gruppo ha una media diversa
+dati_soddecon <- dati%>%
+  select (soddisfamiglia, condeco) %>%
+  drop_na ()
+
+# test di normalità
+dati_soddecon %>%
+  group_by(condeco) %>%
+  summarise(p_ks = ks.test(soddisfamiglia, "pnorm",
+                            mean(soddisfamiglia),
+                            sd(soddisfamiglia))$p.value)
+
+# omogeneità delle varianze
+bartlett.test(dati_soddecon$soddisfamiglia ~ dati_soddecon$condeco)
+
+# ANOVA
+modello_soddecon <- lm(soddisfamiglia ~ as.factor(condeco), data = dati_soddecon)
+anova(modello_soddecon)
+```
+
+##
+se p-value \< 0.05, allora la condizione economica è associata alla soddisfazione per il rapporto in famiglia
+
+procediamo con il Boxplot
+
+```{r boxplot_anova_famiglia, echo=TRUE}
+
+ggplot(data= dati_soddecon, aes(x=condeco, y= soddisfamiglia, ))+
+  geom_boxplot(col = "green", fill= "lightblue")+ 
+  labs(
+    title= "soddisfazione per rapporto in famiglia in relazione alla condizione economica",
+    x= "condizione economica familiare",
+    y= "soddisfazione del rapporto in famiglia"
+  ) 
+```
+
+##
+ la soddisfazione per il rapporto in famiglia cresce al migliorare della 
+ condizione economica percepita (da 4.28 a 5.28 punti su 6). L'eta quadro
+ (η² = 0.042) è più alto rispetto al caso del bullismo, la condizione economica
+ familiare spiega circa il 4.2% della variabilità nella soddisfazione per il 
+ rapporto in famiglia. 
+ 
+ 
+Test di chi quadro
+
+*Domanda 4* È possibile stabilire che la condizione economica percepita sia associata alla cittadinanza di origine del ragazzo?
+
+*Domanda 5* È possibile stabilire che la composizione del gruppo di amici sia associata alla cittadinanza del ragazzo?
+
+```{r chisq_condeco_citt7, echo=TRUE}
+#domanda 4
+# H0: condeco e citt7 sono indipendenti
+# H1: esiste una relazione tra condizione economica e cittadinanza di origine
+
+#tabella di contingenza
+tgm <- dati %>%
+  select(condeco, citt7) %>%
+  drop_na() %>%
+  table()
+
+#test di chi quadro
+chisq.test (tgm)
+cq<- chisq.test(tgm)
+
+# verifica del requisito tecnico: tutte le frequenze attese devono essere 
+# maggiori o uguali a 5
+# se qualche cella scende sotto 5 il chi quadro non è affidabile
+cq$expected
+
+```
+
+##inizialmente abbiamo costruito una tabella di contingenza incrociando le frequenze delle due variabili, dopo aver tolto le righe con NA su una delle due.
+
+RISULTATO ATTESO: considerando che la condizione economica e' spesso legata a fattori strutturali (es. status migratorio, tempo di permanenza in Italia, occupazione dei genitori), ci si aspetta un p-value basso (\< 0.05). Se cosi' fosse, si rifiuta H0 e si conclude che condizione economica e origine sono associate nella popolazione.
+
+con 7 categorie di origine incrociate con 4 livelli di condeco, si ottengono 28 celle. Se alcune nazionalita' sono rare nel campione, e' probabile che diverse celle scendano sotto la soglia di 5 attese: in questo caso il chi quadro classico perde affidabilita', ed e' proprio per questo che nel passaggio successivo viene affiancato dal test di Fisher, un'alternativa al chi quadro quando alcune celle hanno frequenze attese basse.
+
+se chi quadro e Fisher danno la stessa conclusione il risultato è robusto, se divergono ci fidiamo del Fisher
+
+```{r fisher_condeco_citt7, echo=TRUE}
+fisher.test(tgm, simulate.p.value = TRUE)
+```
+
+##Barplot per una rappresentazione visiva con prop.table(tgm, 1) trasformiamo i conteggi assoluti in proporzioni RIGA per riga (per ciascun livello di condeco), cosi' il grafico confronta come si distribuiscono le origini all'INTERNO di ciascuna fascia di condizione economica, invece di confrontare numeri assoluti (fuorvianti, dato che le nazionalita' hanno numerosita' molto diverse nel campione)
+
+```{r barplot_condeco_citt7, echo=TRUE}
+
+centri<- barplot(
+  prop.table(tgm, 1),
+  beside= TRUE ,
+legend.text=TRUE ,
+xaxt= "n",
+col= c("lightgreen", "lavender", "lightyellow", "lightblue"), 
+main= "condizione economica in relazione alla cittadinanza",
+xlab= "cittadinanza",
+ylab= "condizione economica")
+posizioni_x<- colMeans (centri)
+axis(
+  side=1,
+  at=posizioni_x , 
+  labels= c("//", "IT", "AL","RO", "UA", "CN", "MA"), 
+)
+```
+
+##ATTESO nel grafico: se H0 fosse vera (indipendenza), le barre di ogni colore (livello di condeco) dovrebbero avere altezza simile in tutte le nazionalita'. Barre chiaramente sbilanciate per una o piu' nazionalita' specifiche sono il segnale visivo coerente con il p-value basso atteso.
+
+Arriviamo al chi quadro su cittadinanza e composizione del gruppo di amici
+
+```{r chisq_cittad_amici, echo=TRUE}
+#Domanda 5
+# H0: cittadinanza e tipo di amicizie sono indipendenti
+# H1: esiste una relazione tra cittadinanza e composizione del gruppo di amici
+
+# creo la tabella di contingenza: incrocia le frequenze delle due variabili categoriche 
+tabella <- table(dati$cittad, dati$d2)
+tabella
+
+# Eseguo il test del chi quadro
+risultato <- chisq.test(tabella)
+risultato
+
+#Controllo che le frequenze attese siano tutte almeno 5 
+risultato$expected
+```
+
+##per una rappresentazione visiva svolgiamo un barplot delle proporzioni per gruppo
+
+```{r barplot_cittad_amici, echo=TRUE}
+
+centri1<- barplot(prop.table(tabella, 1),
+        beside = TRUE,
+        legend.text = TRUE,
+        xaxt= "n",
+        col = c("steelblue", "indianred"),
+        main = "Composizione del gruppo di amici per cittadinanza",
+        xlab = "Tipo di amicizie",
+        ylab = "Proporzione all'interno del gruppo")
+posizioni_x<- colMeans (centri1)
+axis(
+  side=1,
+  at= posizioni_x , 
+  labels= c("più Italiani", "misti", "più stranieri"), 
+)
+
+```
+
+## 
+Con prop.table(tabella, 1) trasformiamo i conteggi in percentuali RIGA per riga,
+cosi' il grafico confronta le proporzioni invece dei numeri assoluti. Si osserva che fra i ragazzi stranieri sia più comune avere perlopiù amici stranieri a loro volta, e viceversa con i ragazzi italiani.
+
+Passiamo alla regressione lineare
+
+*Domanda 6* È possibile stabilire che esista una relazione lineare significativa tra il senso di italianità e la soddisfazione per le relazioni con gli amici?
+
+*Domanda 7* È possibile stabilire che esista una relazione lineare significativa tra il numero di episodi di bullismo subiti e la soddisfazione per la vita?
+
+```{r reg1, echo=TRUE}
+# Domanda 6
+# Ipotesi: più ci si sente italiani, più si è soddisfatti delle relazioni con 
+#gli amici
+
+# Preparazione dati 
+dati_reg1 <- dati %>%
+  select(italianita, soddisfamici) %>%
+  drop_na()
+
+#Summary descrittivo e Test di Correlazione
+summary(dati_reg1$italianita)
+
+# test di correlazione: ci dà già la direzione della relazione 
+cor.test(dati_reg1$italianita, dati_reg1$soddisfamici)
+
+#Modello di regressione lineare semplice
+modello_reg4 <- lm(soddisfamici ~ italianita, data = dati_reg1)
+summary(modello_reg4)
+```
+
+##Prima di procedere con la stima del modello lineare, è stato eseguito un test di correlazione di Pearson per valutare presenza, direzione e intensità del legame lineare tra le due variabili. Il coefficiente di correlazione campionario è pari a r = 0.1660. Tale valore indica una relazione lineare positiva ma di debole intensità. All'aumentare dell'indice di italianità si associa una tendenza all'aumento della soddisfazione, sebbene lo scostamento sia contenuto.
+
+successivamente svolgiamo il grafico dei residui: se i punti sono sparsi senza un pattern evidente intorno allo zero, le assunzioni del modello sono rispettate Essendo la nostra una variabile in scala 1-6, ci aspettiamo di trovare punti allineati orizzontalmente, uno per ogni
+
+```{r reg1_residui, echo=TRUE}
+dati_reg1 <- dati_reg1 %>%
+  mutate(r = resid(modello_reg4))
+
+ggplot(dati_reg1, aes(x = fitted(modello_reg4), y = r)) + 
+  geom_point(alpha = 0.3) +
+  theme_minimal() +
+  labs(title = "Analisi dei Residui - Modello 1", 
+       x = "Valori attesi",
+       y = "Residui")
+
+```
+
+##Grafico della retta di regressione con intervallo di confidenza
+
+```{r reg1_grafico, echo=TRUE}
+ggplot(dati_reg1, aes(x = italianita, y = soddisfamici)) +
+  geom_point(alpha = 0.2, color = "steelblue") +
+  geom_smooth(method = 'lm', color = "darkred", se = TRUE) +
+  labs(
+    title = "Regressione 1: senso di italianità e integrazione sociale",
+    x     = "Senso di italianità (1 = per niente, 7 = totalmente)",
+    y     = "Soddisfazione relazioni con amici (1 = per niente, 6 = moltissimo)"
+  ) +
+  theme_minimal()
+```
+
+##Calcolo intervalli di predizione, mostrano il range entro cui ci aspettiamo di trovare il valore di un singolo nuovo individuo
+
+```{r reg1_predizione, echo=TRUE}
+
+temp1 <- predict(modello_reg4, interval = "prediction")
+new_df1 <- cbind(dati_reg1, temp1)
+
+# Grafico con intervalli di predizione tratteggiati
+ggplot(new_df1, aes(x = italianita, y = soddisfamici)) +
+  geom_point(alpha = 0.1) +
+  geom_line(aes(y = lwr), color = "red", linetype = "dashed") +
+  geom_line(aes(y = upr), color = "red", linetype = "dashed") +
+  geom_smooth(method = lm, se = TRUE) +
+  theme_minimal()
+```
+##
+il modello conferma una relazione lineare positiva tra senso di italianità e la
+soddisfazione per le amicizie, ma di intensità debole, coerentemente con l'idea 
+che l'integrazione sociale dipenda da molti altri fattori oltre al senso di 
+appartenenza nazionale.
+Gli intervalli di previsione (rosso tratteggiato) sono ampi e quasi paralleli
+invece di divergere o convergere marcatamente, questo indica che la variabilità
+individuale è enorme e costante: sapere quanto un ragazzo si senta "italiano" 
+non aiuta quasi per nulla a prevedere quanto sarà soddisfatto delle proprie 
+amicizie
+
+seconda regressione lineare
+
+```{r  reg2, echo=TRUE}
+# Domanda 7
+# H0: il coefficiente angolare è zero (indice_bullismo non predice soddisfavita)
+# H1: il coefficiente è diverso da zero
+# ci aspettiamo un coefficiente NEGATIVO: più bullismo subito equivale a
+#meno soddisfazione di vita
+
+# Preparazione dati
+dati_reg2 <- dati %>%
+  select(indice_bullismo, soddisfavita) %>%
+  drop_na()
+
+# Summary e Test di Correlazione
+summary(dati_reg2$indice_bullismo)
+cor.test(dati_reg2$indice_bullismo, dati_reg2$soddisfavita)
+
+# Modello di regressione lineare semplice
+modello_reg5 <- lm(soddisfavita ~ indice_bullismo, data = dati_reg2)
+summary(modello_reg5)
+```
+il summary univariato dell'indice sintetico di bullismo  evidenzia una asimmetria 
+positiva della distribuzione all'interno del campione (N = 39214)
+Il test di Pearson mostra l'esistenza di un legame statistico solido e 
+bidirezionale tra i due costrutti analizzati a livello empirico.
+Con il modello di regressione lineare poi, si conferma che la variabile 
+'indice_bullismo' eserciti un effetto penalizzante e sistematico sulla 
+soddisfazione dela vita (β = -0.120, p < 0.001). Per ogni punto addizionale 
+sulla scala di bullismo subito, il benessere percepito decresce mediamente di
+0.120 punti. 
+
+
+##diagnostica dei residui
+
+```{r reg2_residui, echo=TRUE}
+dati_reg2 <- dati_reg2 %>%
+  mutate(r = resid(modello_reg5))
+
+ggplot(dati_reg2, aes(x = fitted(modello_reg5), y = r)) + 
+  geom_point(alpha = 0.3) +
+  theme_minimal() +
+  labs(title = "Analisi dei Residui - Modello 2", 
+       x = "Valori attesi",
+       y = "Residui")
+
+```
+##
+ I residui esibiscono un'escursione che varia da -3.7647 a 3.6421, riflettendo 
+la presenza di scostamenti individuali che indicano le diverse capacità di
+resilienza psicologica dei giovani di fronte alle medesime riserve di abuso.
+
+
+
+grafico con retta di regressione
+```{r reg2_grafico, echo=TRUE}
+ggplot(dati_reg2, aes(x = indice_bullismo, y = soddisfavita)) +
+  geom_point(alpha = 0.2, color = "steelblue") +
+  geom_smooth(method = 'lm', color = "darkred", se = TRUE) +
+  labs(
+    title = "Regressione 2: discriminazione/bullismo subito e benessere",
+    x     = "Indice medio di bullismo/vittimizzazione (5-25)",
+    y     = "Soddisfazione per la vita (1 = per niente, 6 = moltissimo)"
+  ) +
+  theme_minimal()
+```
+
+##calcolo intervalli di previsione
+
+```{r reg2_predizione, echo=TRUE}
+
+temp2 <- predict(modello_reg5, interval = "prediction")
+new_df2 <- cbind(dati_reg2, temp2)
+
+ggplot(new_df2, aes(x = indice_bullismo, y = soddisfavita)) +
+  geom_point(alpha = 0.1) +
+  geom_line(aes(y = lwr), color = "red", linetype = "dashed") +
+  geom_line(aes(y = upr), color = "red", linetype = "dashed") +
+  geom_smooth(method = lm, se = TRUE) +
+  theme_minimal()
+
+```
+##
+la relazione lineare è nella direzione attesa (negativa), ma l'ampiezza degli 
+intervalli di previsione mostra che il potere predittivo a livello di singolo 
+individuo è limitato.Conoscere il livello di bullismo subito da un ragazzo non 
+permette di prevedere con precisione la sua soddisfazione di vita
